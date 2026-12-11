@@ -146,17 +146,12 @@ api.interceptors.response.use(
 
     if (status === 401 && !isRefreshRequest && !originalRequest._retry) {
       originalRequest._retry = true;
-      try {
-        const nextToken = await refreshAccessToken();
-        originalRequest.headers = {
-          ...(originalRequest.headers || {}),
-          Authorization: `Bearer ${nextToken}`,
-        };
-        return api.request(originalRequest);
-      } catch {
-        handleAuthExpired();
-        return Promise.reject(new Error('UNAUTHORIZED'));
-      }
+      const nextToken = await refreshAccessToken();
+      originalRequest.headers = {
+        ...(originalRequest.headers || {}),
+        Authorization: `Bearer ${nextToken}`,
+      };
+      return api.request(originalRequest);
     }
 
     if (status === 401) {
