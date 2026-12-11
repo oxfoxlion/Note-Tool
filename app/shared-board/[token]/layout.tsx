@@ -20,8 +20,9 @@ async function fetchSharedBoardMeta(token: string): Promise<SharedBoardMetaPaylo
   }
 }
 
-export async function generateMetadata({ params }: { params: { token: string } }): Promise<Metadata> {
-  const data = await fetchSharedBoardMeta(params.token);
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const data = await fetchSharedBoardMeta(token);
   const boardName = data?.title?.trim() || 'Shared Board';
   const description = data?.description?.trim() || 'Connect the Mind, Punch the Memory.';
   const isPasswordProtected = Boolean(data?.isPasswordProtected);

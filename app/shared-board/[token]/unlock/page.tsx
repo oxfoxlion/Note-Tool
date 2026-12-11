@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SharedBoardUnlockPage({ params }: { params: { token: string } }) {
-  return <UnlockBoardClient token={params.token} />;
+export default async function SharedBoardUnlockPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  return <UnlockBoardClient token={token} />;
 }

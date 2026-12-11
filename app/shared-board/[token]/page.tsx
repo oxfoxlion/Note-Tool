@@ -53,6 +53,36 @@ export default function SharedBoardPage() {
   const viewportRef = useRef(viewport);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const [cardHeights, setCardHeights] = useState<Record<number, number>>({});
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+
+    const nodes = new Map<Element, number>();
+    const observer = new ResizeObserver((entries) => {
+      setCardHeights((previous) => {
+        const next = { ...previous };
+        let changed = false;
+        for (const { target } of entries) {
+          const id = nodes.get(target);
+          if (id === undefined || !(target instanceof HTMLElement)) continue;
+          const height = target.offsetHeight;
+          if (next[id] === height) continue;
+          next[id] = height;
+          changed = true;
+        }
+        return changed ? next : previous;
+      });
+    });
+    for (const card of cards) {
+      const node = cardRefs.current[card.id];
+      if (!node) continue;
+      nodes.set(node, card.id);
+      observer.observe(node);
+    }
+
+    return () => observer.disconnect();
+  }, [cards]);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const gestureRef = useRef<{
     mode: 'none' | 'pan' | 'pinch';
@@ -90,14 +120,15 @@ export default function SharedBoardPage() {
   }, []);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(modeStorageKey);
-      if (raw === 'modal' || raw === 'sidepanel') {
-        setCardOpenMode(raw);
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.localStorage.getItem(modeStorageKey);
+        if (raw === 'modal' || raw === 'sidepanel') setCardOpenMode(raw);
+      } catch {
+        // Ignore storage errors in strict browser contexts
       }
-    } catch {
-      // Ignore storage errors in strict browser contexts
-    }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const handleOpenModeChange = (mode: 'modal' | 'sidepanel') => {
@@ -129,7 +160,7 @@ export default function SharedBoardPage() {
     const x = typeof card?.x_pos === 'number' ? card.x_pos : 0;
     const y = typeof card?.y_pos === 'number' ? card.y_pos : 0;
     const width = typeof card?.width === 'number' ? card.width : defaultCardWidth;
-    const height = cardRefs.current[cardId]?.offsetHeight ?? 220;
+    const height = cardHeights[cardId] ?? 220;
     const centerX = x + width / 2;
     const centerY = y + height / 2;
     if (handle === 'top') return { x: centerX, y };

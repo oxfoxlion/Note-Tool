@@ -78,6 +78,12 @@ export default function CardOverlay({
     tags: (card.tags ?? []).join(','),
     folderId: card.folder_id ? String(card.folder_id) : '',
   });
+  const [lastSaved, setLastSaved] = useState({
+    title: card.title,
+    content: card.content ?? '',
+    tags: (card.tags ?? []).join(','),
+    folderId: card.folder_id ? String(card.folder_id) : '',
+  });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCardMenu, setShowCardMenu] = useState(false);
   const [showCopyToSpace, setShowCopyToSpace] = useState(false);
@@ -111,6 +117,7 @@ export default function CardOverlay({
       tags: (card.tags ?? []).join(','),
       folderId: card.folder_id ? String(card.folder_id) : '',
     };
+    setLastSaved(lastSavedRef.current);
     setShowMentions(false);
     setMentionQuery('');
     setMentionStart(null);
@@ -149,12 +156,12 @@ export default function CardOverlay({
   const hasPendingChanges = useMemo(() => {
     const tagsKey = normalizeTags(tagsInput).join(',');
     return !(
-      title === lastSavedRef.current.title &&
-      content === lastSavedRef.current.content &&
-      tagsKey === lastSavedRef.current.tags &&
-      selectedFolderId === lastSavedRef.current.folderId
+      title === lastSaved.title &&
+      content === lastSaved.content &&
+      tagsKey === lastSaved.tags &&
+      selectedFolderId === lastSaved.folderId
     );
-  }, [title, content, tagsInput, selectedFolderId, normalizeTags]);
+  }, [title, content, tagsInput, selectedFolderId, normalizeTags, lastSaved]);
 
   const saveNow = useCallback(async () => {
     const normalizedTags = normalizeTags(tagsInput);
@@ -179,6 +186,7 @@ export default function CardOverlay({
         })
       );
       lastSavedRef.current = { title, content, tags: tagsKey, folderId: folderIdKey };
+      setLastSaved(lastSavedRef.current);
     } finally {
       setIsSaving(false);
     }
@@ -204,10 +212,7 @@ export default function CardOverlay({
   }, [showCopyToSpace]);
 
   useEffect(() => {
-    if (readOnly) {
-      setMentionSpaces([]);
-      return;
-    }
+    if (readOnly) return;
     let active = true;
     const loadSpaces = async () => {
       try {
@@ -225,10 +230,7 @@ export default function CardOverlay({
   }, [readOnly]);
 
   useEffect(() => {
-    if (readOnly) {
-      setGlobalCards([]);
-      return;
-    }
+    if (readOnly) return;
     let active = true;
     const loadGlobalCards = async () => {
       try {

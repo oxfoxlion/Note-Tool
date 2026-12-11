@@ -23,8 +23,9 @@ async function fetchSharedCardMeta(token: string): Promise<SharedCardPayload | n
   }
 }
 
-export async function generateMetadata({ params }: { params: { token: string } }): Promise<Metadata> {
-  const data = await fetchSharedCardMeta(params.token);
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const data = await fetchSharedCardMeta(token);
   const title = data?.title?.trim() || 'Shared Card';
   const description = data?.description?.trim() || 'Connect the Mind, Punch the Memory.';
   const isPasswordProtected = Boolean(data?.isPasswordProtected);
@@ -44,6 +45,7 @@ export async function generateMetadata({ params }: { params: { token: string } }
   };
 }
 
-export default function SharedCardPage({ params }: { params: { token: string } }) {
-  return <SharedCardClient token={params.token} />;
+export default async function SharedCardPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  return <SharedCardClient token={token} />;
 }

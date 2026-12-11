@@ -4,15 +4,15 @@
 
 ## Tech Stack
 
-- Next.js 14
-- React 18
+- Next.js 16
+- React 19
 - TypeScript
 - Tailwind CSS
 - `@uiw/react-md-editor` + `remark-gfm` + `rehype-sanitize`
 
 ## Prerequisites
 
-1. Node.js 18+
+1. Node.js 26 LTS（本機驗證版本為 26.15.0）
 2. 後端 API（`LineLanguageBot`）可連線
 
 ## Environment Variables

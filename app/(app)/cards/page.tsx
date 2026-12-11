@@ -79,7 +79,6 @@ export default function CardsPage() {
   const [selectedBoardLinkedCardIds, setSelectedBoardLinkedCardIds] = useState<number[]>([]);
   const [cardOpenMode, setCardOpenMode] = useState<'modal' | 'sidepanel'>('modal');
   const [cardViewMode, setCardViewMode] = useState<'grid' | 'table'>('grid');
-  const [folderFilter, setFolderFilter] = useState<string>('');
   const [boardFilter, setBoardFilter] = useState<string>('');
   const [tagFilter, setTagFilter] = useState<string>('');
   const [error, setError] = useState('');
@@ -205,18 +204,7 @@ export default function CardsPage() {
     };
   }, [router, currentSpaceId, normalizeCards, normalizeFolders]);
 
-  useEffect(() => {
-    if (!hasFolderIdFromQuery) {
-      if (folderFilter) {
-        setFolderFilter('');
-      }
-      return;
-    }
-    const nextFolderFilter = String(folderIdFromQuery);
-    if (nextFolderFilter !== folderFilter) {
-      setFolderFilter(nextFolderFilter);
-    }
-  }, [folderFilter, folderIdFromQuery, hasFolderIdFromQuery]);
+  const folderFilter = hasFolderIdFromQuery ? String(folderIdFromQuery) : '';
 
   const effectiveBoardFilter =
     boardFilter && boards.some((board) => String(board.id) === boardFilter) ? boardFilter : '';
@@ -792,9 +780,11 @@ export default function CardsPage() {
     });
   }, []);
 
-  useEffect(() => {
-    setSelectedTableCardIds((prev) => prev.filter((id) => filteredCards.some((card) => card.id === id)));
-  }, [filteredCards]);
+  const [previousFilteredCards, setPreviousFilteredCards] = useState(filteredCards);
+  if (previousFilteredCards !== filteredCards) {
+    setPreviousFilteredCards(filteredCards);
+    setSelectedTableCardIds((previous) => previous.filter((id) => filteredCards.some((card) => card.id === id)));
+  }
 
   useEffect(() => {
     if (!selectedCard) return;

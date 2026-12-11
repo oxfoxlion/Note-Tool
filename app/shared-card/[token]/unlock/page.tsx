@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SharedCardUnlockPage({ params }: { params: { token: string } }) {
-  return <UnlockCardClient token={params.token} />;
+export default async function SharedCardUnlockPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  return <UnlockCardClient token={token} />;
 }

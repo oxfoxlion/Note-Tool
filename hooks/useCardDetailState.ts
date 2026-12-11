@@ -28,6 +28,11 @@ export function useCardDetailState({
     content: '',
     tags: '',
   });
+  const [lastSaved, setLastSaved] = useState({
+    title: '',
+    content: '',
+    tags: '',
+  });
 
   const normalizeTags = useCallback(
     (raw: string) =>
@@ -45,9 +50,9 @@ export function useCardDetailState({
   const hasPendingChanges =
     !!card &&
     !(
-      title === lastSavedRef.current.title &&
-      content === lastSavedRef.current.content &&
-      normalizeTags(tagsInput).join(',') === lastSavedRef.current.tags
+      title === lastSaved.title &&
+      content === lastSaved.content &&
+      normalizeTags(tagsInput).join(',') === lastSaved.tags
     );
 
   const saveNow = useCallback(async () => {
@@ -72,6 +77,7 @@ export function useCardDetailState({
       const updated = await updateCard(card.id, { title, content, tags: normalizedTags });
       setCard(updated);
       lastSavedRef.current = { title, content, tags: tagsKey };
+      setLastSaved(lastSavedRef.current);
       return true;
     } catch (err: unknown) {
       if ((err as { message?: string })?.message === 'UNAUTHORIZED') {
@@ -105,6 +111,7 @@ export function useCardDetailState({
             content: found.content ?? '',
             tags: (found.tags ?? []).join(','),
           };
+          setLastSaved(lastSavedRef.current);
         }
       } catch (err: unknown) {
         if ((err as { message?: string })?.message === 'UNAUTHORIZED') {

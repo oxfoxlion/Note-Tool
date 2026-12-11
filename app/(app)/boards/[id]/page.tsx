@@ -151,7 +151,7 @@ export default function BoardDetailPage() {
   const [importQuery, setImportQuery] = useState('');
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
-  const [showToolbar, setShowToolbar] = useState<boolean>(false);
+  const [showToolbar, setShowToolbar] = useState(false);
   const [showBoardMenu, setShowBoardMenu] = useState(false);
   const [showRename, setShowRename] = useState(false);
   const [renameValue, setRenameValue] = useState('');
@@ -188,6 +188,36 @@ export default function BoardDetailPage() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const defaultCardWidth = 420;
   const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const [cardHeights, setCardHeights] = useState<Record<number, number>>({});
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+
+    const nodes = new Map<Element, number>();
+    const observer = new ResizeObserver((entries) => {
+      setCardHeights((previous) => {
+        const next = { ...previous };
+        let changed = false;
+        for (const { target } of entries) {
+          const id = nodes.get(target);
+          if (id === undefined || !(target instanceof HTMLElement)) continue;
+          const height = target.offsetHeight;
+          if (next[id] === height) continue;
+          next[id] = height;
+          changed = true;
+        }
+        return changed ? next : previous;
+      });
+    });
+    for (const card of cards) {
+      const node = cardRefs.current[card.id];
+      if (!node) continue;
+      nodes.set(node, card.id);
+      observer.observe(node);
+    }
+
+    return () => observer.disconnect();
+  }, [cards]);
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });
   const viewportRef = useRef(viewport);
   const [isPanning, setIsPanning] = useState(false);
@@ -290,20 +320,25 @@ export default function BoardDetailPage() {
   }, []);
 
   useEffect(() => {
-    try {
-      setShowToolbar(window.localStorage.getItem(toolbarStorageKey) === '1');
-    } catch {
-      // Ignore storage errors in strict browser contexts
-    }
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        setShowToolbar(window.localStorage.getItem(toolbarStorageKey) === '1');
+      } catch {
+        setShowToolbar(false);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [toolbarStorageKey]);
 
-  useEffect(() => {
+  function toggleToolbar() {
+    const next = !showToolbar;
+    setShowToolbar(next);
     try {
-      window.localStorage.setItem(toolbarStorageKey, showToolbar ? '1' : '0');
+      window.localStorage.setItem(toolbarStorageKey, next ? '1' : '0');
     } catch {
       // Ignore storage errors in strict browser contexts
     }
-  }, [showToolbar]);
+  }
 
   useEffect(() => {
     const load = async () => {
@@ -383,7 +418,7 @@ export default function BoardDetailPage() {
     (cardId: number, handle: BoardCardLinkHandle) => {
       const pos = positions[cardId] ?? { x: 0, y: 0, width: null };
       const width = pos.width ?? defaultCardWidth;
-      const height = cardRefs.current[cardId]?.offsetHeight ?? 220;
+      const height = cardHeights[cardId] ?? 220;
       const centerX = pos.x + width / 2;
       const centerY = pos.y + height / 2;
       if (handle === 'top') return { x: centerX, y: pos.y };
@@ -391,7 +426,7 @@ export default function BoardDetailPage() {
       if (handle === 'bottom') return { x: centerX, y: pos.y + height };
       return { x: pos.x, y: centerY };
     },
-    [positions]
+    [positions, cardHeights]
   );
 
   const getNearestHandleForCard = useCallback(
@@ -909,11 +944,9 @@ export default function BoardDetailPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (tool !== 'add' && linkDraft) {
-      setLinkDraft(null);
-    }
-  }, [tool, linkDraft]);
+  if (tool !== 'add' && linkDraft) {
+    setLinkDraft(null);
+  }
 
   const beginPan = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button === 1) {
@@ -1800,7 +1833,7 @@ export default function BoardDetailPage() {
           <Button
             type="button"
             size="icon"
-            onClick={() => setShowToolbar((prev) => !prev)}
+            onClick={toggleToolbar}
             className={`h-12 w-12 rounded-full shadow-lg transition ${showToolbar ? 'border border-border bg-background text-foreground' : ''}`}
             aria-label="Toggle tools"
             title="Toggle tools"
